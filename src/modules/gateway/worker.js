@@ -2,6 +2,8 @@
 // `FOR UPDATE SKIP LOCKED` garante que dois workers (ou dois processos) nunca peguem o mesmo job; quem muda o ingresso é
 // só `purchases.settleTicket`, lido de `ctx.services` a cada uso (nunca no registro) e que só age em ingresso `pending`.
 const BATCH = 20;
+const ORPHAN_GRACE_MS = 30_000; // carência padrão do reconciliador (`ctx.config.gatewayOrphanGraceMs` a sobrepõe)
+const RECONCILE_MAX_EVERY_MS = 5_000;
 
 export function createWorker(ctx, { intervalMs = 250, log = console } = {}) {
   const { db } = ctx;
@@ -34,11 +36,61 @@ export function createWorker(ctx, { intervalMs = 250, log = console } = {}) {
     });
   }
 
+  // Carência lida a CADA ciclo (os testes a baixam em `ctx.config`); valor inválido cai no padrão.
+  const graceMs = () => {
+    const v = ctx.config?.gatewayOrphanGraceMs;
+    return Number.isFinite(v) && v >= 0 ? v : ORPHAN_GRACE_MS;
+  };
+
+  // Reconciliador (R07/R08, F04-C10): ingresso `pending` SEM linha em `payment_jobs` e mais velho que a carência é órfão (o processo
+  // morreu entre o commit da compra e a inserção do job). O cartão nunca foi gravado, então a única saída segura é recusar
+  // (`declined`), o que devolve a vaga. Quem muda o ingresso é só `settleTicket` (`UPDATE … WHERE status = 'pending'`, idempotente);
+  // ingresso com job, processado ou não, nunca entra na consulta. Tempo sempre pelo relógio do banco (`now()`).
+  // O advisory lock (de transação) deixa um só worker reconciliar por vez; ele não toca nas linhas de `tickets`, então o
+  // `settleTicket` (outra conexão) não trava contra a própria consulta. Devolve quantos ingressos foram recusados.
+  async function reconcile() {
+    return db.withTx(async (client) => {
+      const { rows: lock } = await client.query('SELECT pg_try_advisory_xact_lock(hashtext($1)) AS ok', ['gateway.reconcile']);
+      if (!lock[0].ok) return 0;
+      const { rows } = await client.query(
+        `SELECT t.id FROM tickets t
+         WHERE t.status = 'pending'
+           AND t.created_at <= now() - ($1::double precision * interval '1 millisecond')
+           AND NOT EXISTS (SELECT 1 FROM payment_jobs j WHERE j.ticket_id = t.id)
+         ORDER BY t.created_at, t.id
+         LIMIT ${BATCH}`,
+        [graceMs()],
+      );
+      let declined = 0;
+      for (const { id } of rows) {
+        try {
+          if (await ctx.services.purchases.settleTicket(id, 'declined')) {
+            declined++;
+            log.warn?.(`gateway: ingresso ${id} pendente sem job de pagamento (órfão) foi recusado e a vaga liberada`);
+          }
+        } catch (err) {
+          log.error?.(`gateway: falha ao recusar o ingresso órfão ${id}: ${err?.message}`);
+        }
+      }
+      return declined;
+    });
+  }
+
+  // A varredura não precisa rodar a cada 250 ms: no máximo a cada metade da carência (teto de 5 s).
+  let lastReconcile = 0;
+  async function cycle() {
+    await tick();
+    const every = Math.min(RECONCILE_MAX_EVERY_MS, graceMs() / 2);
+    if (Date.now() - lastReconcile < every) return;
+    lastReconcile = Date.now();
+    await reconcile().catch((err) => log.error?.(`gateway: reconciliação de órfãos falhou: ${err?.message}`));
+  }
+
   function schedule() {
     if (stopped) return;
     timer = setTimeout(async () => {
       timer = null;
-      running = tick().catch((err) => log.error?.(`gateway: ciclo do worker falhou: ${err?.message}`));
+      running = cycle().catch((err) => log.error?.(`gateway: ciclo do worker falhou: ${err?.message}`));
       await running;
       running = null;
       schedule();
@@ -59,5 +111,5 @@ export function createWorker(ctx, { intervalMs = 250, log = console } = {}) {
     if (running) await running;
   }
 
-  return { start, stop, tick };
+  return { start, stop, tick, reconcile };
 }

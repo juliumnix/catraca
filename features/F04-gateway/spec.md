@@ -20,6 +20,16 @@
 - **Worker** (`start(ctx)`): laço a cada 250 ms; `SELECT … FROM payment_jobs WHERE processed_at IS NULL AND due_at <= now() ORDER BY due_at FOR UPDATE SKIP LOCKED LIMIT 20`;
   para cada job chama `ctx.services.purchases.settleTicket(ticket_id, outcome)` e marca `processed_at`. Falha ao liquidar não perde o job (fica para o próximo ciclo).
 - **Reinício:** como os jobs estão no banco, uma aplicação reiniciada continua liquidando os pendentes (F04-A3). `stop()` para o laço.
+- **Reconciliador de ingressos órfãos (F04-A3, R07, R08; contrato F04-C10):** a compra confirma o ingresso `pending` no banco e **só depois** o hook insere o job. Se o
+  processo morrer (SIGKILL, crash, queda do container) entre o commit e a inserção, sobra um `pending` **sem** linha em `payment_jobs`, que nunca é liquidado e
+  ocupa uma vaga para sempre (R07: pendente ocupa vaga). O cartão nunca é gravado, então o gateway não pode refazer a decisão. O worker, além dos jobs, executa
+  uma varredura: ingresso `pending` **sem job** e criado há mais do que a **carência** é liquidado como `declined` por `ctx.services.purchases.settleTicket(id, 'declined')`
+  (lido em tempo de uso), o que devolve a vaga. É a única resolução segura com o cartão desconhecido; o log traz só o id do ingresso.
+  - **Carência:** padrão 30 s (`ctx.config.gatewayOrphanGraceMs`, lido a cada ciclo; ausente ou inválido = padrão). Existe para **não** recusar um ingresso cujo hook ainda está inserindo o job.
+  - **Tempo:** sempre o relógio do banco (`created_at <= now() - carência`). A varredura roda no máximo a cada metade da carência (teto de 5 s), no mesmo laço de 250 ms.
+  - **Concorrência:** advisory lock de transação (um worker reconcilia por vez) e, em última instância, o `UPDATE … WHERE status = 'pending'` do `settleTicket` (idempotente); lote de 20 por varredura.
+  - **Nunca toca:** ingresso com job (processado ou não) nem ingresso fora de `pending` (`confirmed`, `cancelled`, `declined`, `refunded`). Compras normais e os tempos 2–5 s / 30–40 s não mudam.
+  - Se o hook inserir o job depois de o órfão já ter sido recusado (só ocorre se o hook demorar mais que a carência), o job é inofensivo: o worker o liquida e `settleTicket` não altera ingresso que não está `pending`.
 - **Sem chave real:** nenhuma credencial, URL externa ou rede; o gateway é local.
 - Tempo máximo de confirmação do cartão `0001`: até 5 s depois da compra (+ meio segundo do laço).
 
