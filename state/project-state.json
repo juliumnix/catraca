@@ -2,12 +2,47 @@
   "project": "catraca",
   "updatedAt": "2026-12-18",
   "features": {
-    "F01": { "name": "Fundação: contas, sessões, papéis, seed", "wave": 1, "status": "pending", "latestReport": null },
-    "F02": { "name": "Eventos e gestão", "wave": 2, "status": "pending", "latestReport": null },
-    "F03": { "name": "Compra e vagas", "wave": 3, "status": "pending", "latestReport": null },
-    "F04": { "name": "Gateway simulado assíncrono", "wave": 4, "status": "pending", "latestReport": null },
-    "F05": { "name": "API de parceiros", "wave": 4, "status": "pending", "latestReport": null },
-    "F06": { "name": "Check-in e painel", "wave": 4, "status": "pending", "latestReport": null },
-    "F07": { "name": "Cancelamento de evento", "wave": 5, "status": "pending", "latestReport": null }
+    "F01": {
+      "name": "Fundação: contas, sessões, papéis, seed",
+      "wave": 1,
+      "status": "done",
+      "latestReport": "features/F01-fundacao/evals/2026-12-18T1031-d03eece.md"
+    },
+    "F02": {
+      "name": "Eventos e gestão",
+      "wave": 2,
+      "status": "pending",
+      "latestReport": null
+    },
+    "F03": {
+      "name": "Compra e vagas",
+      "wave": 3,
+      "status": "pending",
+      "latestReport": null
+    },
+    "F04": {
+      "name": "Gateway simulado assíncrono",
+      "wave": 4,
+      "status": "pending",
+      "latestReport": null
+    },
+    "F05": {
+      "name": "API de parceiros",
+      "wave": 4,
+      "status": "pending",
+      "latestReport": null
+    },
+    "F06": {
+      "name": "Check-in e painel",
+      "wave": 4,
+      "status": "pending",
+      "latestReport": null
+    },
+    "F07": {
+      "name": "Cancelamento de evento",
+      "wave": 5,
+      "status": "pending",
+      "latestReport": null
+    }
   }
 }
