@@ -34,7 +34,7 @@ test('ctx expõe serviços, ui e hooks do núcleo', async () => {
     await t.ctx.hooks.emitTicketCreated({ ticket: { id: 'tkt_x' }, cardNumber: '4000000000000001' });
     assert.equal(seen.length, 1);
     assert.equal(typeof t.ctx.ui.layout, 'function');
-    assert.deepEqual(t.ctx.ui.managementSections, []);
+    assert.ok(Array.isArray(t.ctx.ui.managementSections)); // os módulos (F06, F07) empurram as próprias seções
   } finally {
     await t.close();
   }
