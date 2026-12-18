@@ -32,7 +32,10 @@ export async function loadModules() {
 }
 
 export async function buildApp({ config, db, logger = false }) {
-  const app = Fastify({ logger });
+  // maxParamLength: o padrão do Fastify (100) faz o roteador responder FST_ERR_MAX_PARAM_LENGTH antes de qualquer hook, o que
+  // quebraria o contrato da API de parceiros (401 sem chave; 404 com id longo). 32768 supera o limite de cabeçalhos do Node
+  // (16 KB), então nenhum id de rota aceito pelo servidor cai nesse erro; o id longo chega ao handler e vira 404/422 normal.
+  const app = Fastify({ logger, routerOptions: { maxParamLength: 32768 } });
   await app.register(formbody);
   await app.register(cookie);
 
