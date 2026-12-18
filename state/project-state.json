@@ -17,8 +17,8 @@
     "F03": {
       "name": "Compra e vagas",
       "wave": 3,
-      "status": "pending",
-      "latestReport": null
+      "status": "done",
+      "latestReport": "features/F03-compra-e-vagas/evals/2026-12-18T1053-209de8a.md"
     },
     "F04": {
       "name": "Gateway simulado assíncrono",
