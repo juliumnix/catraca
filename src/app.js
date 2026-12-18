@@ -31,11 +31,31 @@ export async function loadModules() {
   return modules;
 }
 
+// O roteador do Fastify responde 400 FST_ERR_BAD_URL a um caminho com percent-encoding inválido (%zz, %, %2, UTF-8 inválido como %ff)
+// ANTES de qualquer hook, o que passaria por cima da autenticação e do mapeamento de erros da API de parceiros. Em vez de remendar
+// caso a caso, o pathname é saneado antes do roteamento: cada sequência de %XX consecutiva que decodeURIComponent não decodifica, e
+// cada % solto, vira texto literal (% → %25). Então o id inválido segue o fluxo normal (401 / 422 / 404). A query string não é tocada.
+const PERCENT_RUN = /(?:%[0-9A-Fa-f]{2})+|%/g;
+function decodable(s) {
+  try {
+    decodeURIComponent(s);
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function sanitizeUrl(url) {
+  const q = url.indexOf('?');
+  const pathname = q === -1 ? url : url.slice(0, q);
+  const fixed = pathname.replace(PERCENT_RUN, (run) => (run.length > 1 && decodable(run) ? run : run.replaceAll('%', '%25')));
+  return q === -1 ? fixed : fixed + url.slice(q);
+}
+
 export async function buildApp({ config, db, logger = false }) {
   // maxParamLength: o padrão do Fastify (100) faz o roteador responder FST_ERR_MAX_PARAM_LENGTH antes de qualquer hook, o que
   // quebraria o contrato da API de parceiros (401 sem chave; 404 com id longo). 32768 supera o limite de cabeçalhos do Node
   // (16 KB), então nenhum id de rota aceito pelo servidor cai nesse erro; o id longo chega ao handler e vira 404/422 normal.
-  const app = Fastify({ logger, routerOptions: { maxParamLength: 32768 } });
+  const app = Fastify({ logger, routerOptions: { maxParamLength: 32768 }, rewriteUrl: (req) => sanitizeUrl(req.url) });
   await app.register(formbody);
   await app.register(cookie);
 
