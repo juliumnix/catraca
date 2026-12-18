@@ -15,7 +15,7 @@ Organizador A em `jarA`, B em `jarB`, participante em `jarP`. Evento E1 de A: lo
 | F06-C07 | F06-A5, XC-07 | `jarB`: `POST …/E1/checkin` e `GET …/E1`; participante e visitante | 404 sem nome nem números de E1; participante 403; visitante 302 `/login`; nenhum ingresso é marcado |
 | F06-C08 | XC-07 | o dono abre a gestão de E1 | painel e campo de check-in presentes na página de gestão do F02 (`/organizer/events/<id>`) |
 | F06-C09 | F06-A1 | dois `POST` simultâneos de check-in do mesmo código confirmado (`xargs -P 2`) | exatamente uma resposta `Entrada liberada` e uma `Ingresso já utilizado`; `checked_in` true |
-| F06-C10 | F06-A3 | `node --test test/checkin/` | todos passam (cálculo do painel, formatação, 5 mensagens) |
+| F06-C10 | F06-A3 | `node --test --test-concurrency=1 "test/checkin/*.test.js"` | todos passam (cálculo do painel, formatação, 5 mensagens) |
 
 ## Mapeamento critério → itens
 F06-A1 → C01, C02, C03, C09 · F06-A2 → C02, C04 · F06-A3 → C05, C06, C10 · F06-A4 → C06 · F06-A5 → C07.

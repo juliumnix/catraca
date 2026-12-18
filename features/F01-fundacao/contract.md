@@ -16,7 +16,7 @@ evidência (saída, status HTTP).
 | F01-C08 | F01-A4 | login com cada uma das 3 contas da seed (`Catraca#2026`) | as três recebem 302 com cookie e `/me` mostra o papel certo |
 | F01-C09 | F01-A5 | `curl -si -d 'name=X&email=x.c09@x.test&password=Segredo#123&role=organizer' $WEB/register`; `curl -si $WEB/register/organizer`; `curl -si $WEB/organizer/register` | o usuário criado tem `role='participant'`; as duas rotas inexistentes dão 404 |
 | F01-C10 | F01-A1, F01-A4 | `GET /health` depois da seed e com o módulo `accounts` carregado; `docker compose ps` | 200 `{"status":"ok"}`; o `app` está `healthy` (a subida não quebrou) |
-| F01-C11 | XC-01 (parte F01) | `node --test test/accounts/` | todos passam: o serviço `requireRole('organizer')` é o mesmo que o F02 usa na área do organizador |
+| F01-C11 | XC-01 (parte F01) | `node --test --test-concurrency=1 "test/accounts/*.test.js"` | todos passam: o serviço `requireRole('organizer')` é o mesmo que o F02 usa na área do organizador |
 | F01-C12 | XC-02 (parte F01) | cadastrar participante novo e chamar `/me` com a sessão | JSON com o e-mail novo (o mesmo usuário que o F03 vai ler em `currentUser`) |
 
 ## Mapeamento critério → itens

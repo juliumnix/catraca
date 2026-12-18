@@ -13,7 +13,7 @@ participante em `jarP`. Evento E3 de A: lotação 5, `50,00`, publicado, gestão
 | F07-C06 | F07-A5 | painel e check-in de E3 depois do cancelamento | painel: Confirmados 0, Pendentes 0, Check-ins 0, Vagas disponíveis 0, Receita R$ 0,00, Estornados 1; check-in do código de T6 → `Evento cancelado` |
 | F07-C07 | XC-10 | em E3 cancelado com ingressos: `select status, count(*) from tickets where event_id=… group by status` | nenhum `pending` nem `confirmed`; recusados continuam `declined` |
 | F07-C08 | F07-A1, XC-09 | `jarB`: `POST …/E3/cancel` em evento de A; participante e visitante idem | B: 404 e o evento de A não é cancelado; participante 403; visitante 302 `/login` |
-| F07-C09 | XC-11 | `node --test test/cancellation/` (corrida com o gateway com `GATEWAY_DELAY_SCALE` pequeno e com compras simultâneas) | todos passam; nenhum ingresso `pending`/`confirmed` em evento cancelado |
+| F07-C09 | XC-11 | `node --test --test-concurrency=1 "test/cancellation/*.test.js"` (corrida com o gateway com `GATEWAY_DELAY_SCALE` pequeno e com compras simultâneas) | todos passam; nenhum ingresso `pending`/`confirmed` em evento cancelado |
 
 ## Mapeamento critério → itens
 F07-A1 → C01, C05, C08 · F07-A2 → C02 · F07-A3 → C03 · F07-A4 → C04 · F07-A5 → C06.

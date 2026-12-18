@@ -23,26 +23,26 @@
     "F04": {
       "name": "Gateway simulado assíncrono",
       "wave": 4,
-      "status": "pending",
-      "latestReport": null
+      "status": "done",
+      "latestReport": "features/F04-gateway/evals/2026-12-18T1217-d85c4da.md"
     },
     "F05": {
       "name": "API de parceiros",
       "wave": 4,
-      "status": "pending",
-      "latestReport": null
+      "status": "done",
+      "latestReport": "features/F05-api-parceiros/evals/2026-12-18T1130-3568f42.md"
     },
     "F06": {
       "name": "Check-in e painel",
       "wave": 4,
-      "status": "pending",
-      "latestReport": null
+      "status": "done",
+      "latestReport": "features/F06-checkin-painel/evals/2026-12-18T1107-b6fe983.md"
     },
     "F07": {
       "name": "Cancelamento de evento",
       "wave": 5,
-      "status": "pending",
-      "latestReport": null
+      "status": "done",
+      "latestReport": "features/F07-cancelamento/evals/2026-12-18T1149-f039636.md"
     }
   }
 }

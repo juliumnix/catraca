@@ -13,7 +13,7 @@ E (lotação 2, `100,00`, data futura); `$E` é o id (lido de `GET /api/partner/
 | F05-C06 | F05-A5 | `GET /api/partner/tickets/$T` do ingresso da C03, de um ingresso da vitrine (`channel='storefront'`) e de `tkt_naoexiste` | os dois primeiros 200 com `{ticketId, code, eventId, status, checkedIn:false}`; o inexistente 404 `{"error":"ticket_not_found"}` |
 | F05-C07 | F05-A6, F03-A4 | rajada: `seq 30 \| xargs -P 30 -I{} curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "X-Api-Key: $KEY" -H "Content-Type: application/json" -d '{"buyerEmail":"c{}@example.com","cardNumber":"4000000000000001"}' $API/api/partner/events/$E4/purchases \| sort \| uniq -c` em evento novo de lotação 5; repetir em outro evento novo | exatamente 5 × 202 e 25 × 409 nas duas rodadas |
 | F05-C08 | XC-05 | publicar um evento novo e abrir a listagem; despublicar não existe, então: criar rascunho | evento publicado aparece; rascunho não aparece; `availableSeats` = lotação |
-| F05-C09 | F05-A1 | `node --test test/partner/` | todos passam |
+| F05-C09 | F05-A1 | `node --test --test-concurrency=1 "test/partner/*.test.js"` | todos passam |
 | F05-C10 | XC-06 | compra pela API (conta) + `seats.available` (teste) | a compra pela API ocupa vaga lida pela vitrine e pela própria listagem |
 
 ## Mapeamento critério → itens
