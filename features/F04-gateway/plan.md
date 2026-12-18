@@ -1,7 +1,7 @@
 # F04 — Plano
 
 1. **Migração** `0300_payment_jobs.sql`.
-2. **Regras do cartão** `rules.js`: `outcomeFor(cardNumber)` (tabela acima) e sorteio de atraso com escala; teste unitário de cada final (0001…0004 e outros) e das faixas.
+2. **Regras do cartão** `rules.js`: `outcomeFor(cardNumber)` pelo **final de 4 dígitos** (tabela acima; só 0001–0004 são especiais, qualquer outro final recusa em 2–5 s) e sorteio de atraso com escala; teste unitário de cada final (0001…0004 e outros) e das faixas.
 3. **Agendamento** `submit(ticketId, cardNumber)`: insere o job com `due_at = now() + atraso`.
 4. **Worker** `worker.js` com `start/stop`, `FOR UPDATE SKIP LOCKED`, chamando `settleTicket`.
 5. **Registro** `index.js`: serviço + assinatura do hook de F03 + `start/stop`.

@@ -43,6 +43,35 @@ test('F04-A1 (R08, F04-C02): finais 0002 e outros (0009, 0000) viram declined e 
   assert.equal(await seats.available(event.id), 3);
 });
 
+test('F04-A1 (R08, F04-C02): final de 4 dígitos ≠ 0001..0004 (1111, 0011, 0013, 4444, cartões de teste) recusa e a vaga volta', async () => {
+  const cards = ['4111111111111111', '4000000000000011', '4000000000000013', '5555555555554444', '4242424242424242', '4000000000000021'];
+  const event = await newEvent(t, { capacity: cards.length });
+  const ids = [];
+  for (const card of cards) ids.push((await buy(event.id, card)).id);
+  assert.equal(await seats.available(event.id), 0, 'pendentes ocupam vaga');
+  for (const id of ids) {
+    await until(id, 'declined');
+    const [job] = await jobsOf(t, id);
+    assert.equal(job.outcome, 'declined');
+  }
+  assert.equal(await seats.available(event.id), cards.length, 'recusados devolvem as vagas');
+});
+
+test('F04-A1 (R08, F04-C02): o atraso agendado de finais comuns é o rápido (2–5 s), não o lento (escala 1)', async () => {
+  const event = await newEvent(t, { capacity: 4 });
+  t.ctx.config.gatewayDelayScale = 1;
+  try {
+    for (const card of ['4000000000000013', '5555555555554444', '4111111111111111', '4000000000000011']) {
+      const tk = await buy(event.id, card);
+      const { rows } = await t.db.query('SELECT outcome, extract(epoch FROM (due_at - now())) AS s FROM payment_jobs WHERE ticket_id = $1', [tk.id]);
+      assert.equal(rows[0].outcome, 'declined', card.slice(-4));
+      assert.ok(rows[0].s > 1.5 && rows[0].s <= 5, `${card.slice(-4)}: due_at fora da faixa rápida: ${rows[0].s}`);
+    }
+  } finally {
+    t.ctx.config.gatewayDelayScale = 0.001;
+  }
+});
+
 test('F04-A1 (R08, F04-C03): finais lentos: 0003 aprova e 0004 recusa (atraso escalado); o job guarda só o desfecho', async () => {
   const event = await newEvent(t, { capacity: 3 });
   const a = await buy(event.id, '4000000000000003');
