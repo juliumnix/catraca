@@ -150,6 +150,47 @@ test('F04-C10: vários workers reconciliando ao mesmo tempo recusam cada órfão
   assert.equal(await available(event.id), 30);
 });
 
+test('F04-C10: muitos órfãos antigos (acima do lote de 20) são drenados na mesma chamada, com teto por chamada', async () => {
+  const event = await newEvent(t, { capacity: 300 });
+  const seed = await buy(event.id);
+  await t.db.query('DELETE FROM payment_jobs WHERE ticket_id = $1', [seed.id]);
+  // 249 órfãos a mais, criados direto no banco (cópia das colunas de um ingresso real), todos com 2 carências de idade
+  await t.db.query(
+    `INSERT INTO tickets (id, event_id, code, buyer_user_id, buyer_email, channel, status, price_cents, created_at)
+     SELECT 'tkt_o' || lpad(g::text, 7, '0'), event_id, 'Q' || translate(lpad(g::text, 7, '0'), '01', 'AB'), buyer_user_id, buyer_email, channel, 'pending', price_cents, now() - interval '60 seconds'
+     FROM tickets, generate_series(1, 249) g WHERE id = $1`,
+    [seed.id],
+  );
+  await setAge(seed.id, 2 * GRACE);
+  assert.equal(await available(event.id), 300 - 250);
+
+  const worker = createWorker(t.ctx, { log: { warn() {}, error() {} } });
+  assert.equal(await worker.reconcile(), 200, 'até 10 lotes de 20 por chamada (teto)');
+  assert.equal(await available(event.id), 300 - 50);
+  assert.equal(await worker.reconcile(), 50, 'a chamada seguinte termina o resto');
+  assert.equal(await available(event.id), 300);
+  assert.equal(await worker.reconcile(), 0);
+});
+
+test('F04-C10: com o laço rodando, 60 órfãos antigos são drenados em poucos ciclos (não 20 a cada ~5 s)', async () => {
+  t.ctx.config.gatewayOrphanGraceMs = 10_000; // varredura a cada 5 s no máximo: sem a repetição do lote seriam 3 varreduras (~10 s)
+  const event = await newEvent(t, { capacity: 100 });
+  const seed = await buy(event.id);
+  await t.db.query('DELETE FROM payment_jobs WHERE ticket_id = $1', [seed.id]);
+  await t.db.query(
+    `INSERT INTO tickets (id, event_id, code, buyer_user_id, buyer_email, channel, status, price_cents, created_at)
+     SELECT 'tkt_p' || lpad(g::text, 7, '0'), event_id, 'P' || translate(lpad(g::text, 7, '0'), '01', 'AB'), buyer_user_id, buyer_email, channel, 'pending', price_cents, now() - interval '60 seconds'
+     FROM tickets, generate_series(1, 59) g WHERE id = $1`,
+    [seed.id],
+  );
+  await setAge(seed.id, 60_000);
+  assert.equal(await available(event.id), 100 - 60);
+  await gateway.start(t.ctx);
+  const started = Date.now();
+  await waitFor(async () => (await available(event.id)) === 100, { timeoutMs: 8_000, what: '60 órfãos drenados' });
+  assert.ok(Date.now() - started < 4_000, `drenagem lenta demais: ${Date.now() - started} ms`);
+});
+
 test('F04-C10: falha ao recusar um órfão é logada e não derruba a varredura nem os demais', async () => {
   const event = await newEvent(t, { capacity: 5 });
   const bad = await makeOrphan(event.id, 2 * GRACE);
