@@ -12,16 +12,53 @@ test('F04-A1 (R08): tabela de finais: 0001 aprova rápido, 0002 recusa rápido, 
   assert.deepEqual(outcomeFor('4000000000000004'), { outcome: 'declined', ...SLOW });
 });
 
-test('F04-A1 (R08): qualquer outro final recusa rápido (0, 5 a 9)', () => {
-  for (const d of ['0', '5', '6', '7', '8', '9']) {
-    assert.deepEqual(outcomeFor(`411111111111111${d}`), { outcome: 'declined', ...FAST }, `final ${d}`);
-  }
+test('F04-A1 (R08, F04-C02): o FINAL DE 4 DÍGITOS decide: só 0001..0004 são especiais, qualquer outro final recusa rápido', () => {
+  const approvedFast = { outcome: 'approved', ...FAST };
+  const declinedFast = { outcome: 'declined', ...FAST };
+  const declinedSlow = { outcome: 'declined', ...SLOW };
+  const approvedSlow = { outcome: 'approved', ...SLOW };
+  const table = [
+    ['4000000000000001', approvedFast],
+    ['4000000000000002', declinedFast],
+    ['4000000000000003', approvedSlow],
+    ['4000000000000004', declinedSlow],
+    ['4000000000000005', declinedFast],
+    ['4000000000000009', declinedFast],
+    ['4000000000000010', declinedFast],
+    ['4000000000000011', declinedFast],
+    ['4000000000000013', declinedFast],
+    ['4000000000000021', declinedFast],
+    ['4000000000000101', declinedFast],
+    ['4000000000001001', declinedFast],
+    ['4000000000001111', declinedFast],
+    ['4000000000004444', declinedFast],
+    ['4000000000009999', declinedFast],
+    ['4000000000000000', declinedFast],
+    ['4111111111111111', declinedFast], // cartões de teste conhecidos
+    ['4242424242424242', declinedFast],
+    ['5555555555554444', declinedFast],
+    ['4929123412341231', declinedFast],
+    // o final "0001" em outra posição não conta; só os 4 últimos dígitos
+    ['1000000000000009', declinedFast],
+    ['0001000000000000', declinedFast],
+    ['3333333333330001', approvedFast],
+    ['9999999999990003', approvedSlow],
+  ];
+  for (const [card, expected] of table) assert.deepEqual(outcomeFor(card), expected, `final ${card.slice(-4)} (${card.slice(0, 4)}…)`);
 });
 
-test('F04-A1: só o ÚLTIMO dígito decide (0001 no meio do número não conta)', () => {
-  assert.equal(outcomeFor('1000000000000009').outcome, 'declined');
-  assert.equal(outcomeFor('3333333333333331').outcome, 'approved');
-  assert.deepEqual(outcomeFor('3333333333333331'), { outcome: 'approved', ...FAST });
+test('F04-A1 (R08): finais 0001..0004 exigem os 4 dígitos: um último dígito igual não basta', () => {
+  for (const last of [1, 2, 3, 4]) {
+    for (const mid of ['11', '21', '41', '99', '10']) {
+      const card = `400000000000${mid}0${last}`; // final: ${mid}0${last} (último dígito 1..4, mas nunca 0001..0004)
+      assert.equal(card.length, 16);
+      assert.deepEqual(outcomeFor(card), { outcome: 'declined', ...FAST }, card.slice(-4));
+    }
+  }
+  assert.equal(outcomeFor('4000000000000011').outcome, 'declined');
+  assert.equal(outcomeFor('4000000000000013').outcome, 'declined'); // não é o "0003" lento
+  assert.equal(outcomeFor('4000000000000013').minMs, 2_000);
+  assert.equal(outcomeFor('5555555555554444').minMs, 2_000); // não é o "0004" lento
 });
 
 test('F04-A1: entrada estranha cai no padrão (recusa rápida) sem lançar', () => {

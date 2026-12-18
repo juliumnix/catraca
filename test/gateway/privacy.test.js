@@ -19,7 +19,7 @@ after(async () => {
 
 const CARDS = ['4929123412341231', '4929123412341232', '4929123412341233', '4929123412341234', '4929123412341239'];
 
-test('F04-A4 (regra 5, F04-C06): o cartÃ£o nunca Ã© gravado: payment_jobs sÃ³ tem o desfecho e nenhuma tabela contÃ©m o nÃºmero', async () => {
+test('F04-A4 (regra 5, F04-C06): o cartão nunca é gravado: payment_jobs só tem o desfecho e nenhuma tabela contém o número', async () => {
   const event = await newEvent(t, { capacity: 10 });
   const ids = [];
   for (const cardNumber of CARDS) ids.push((await t.ctx.services.purchases.purchase(buyArgs(event.id, { cardNumber }))).ticket.id);
@@ -34,19 +34,19 @@ test('F04-A4 (regra 5, F04-C06): o cartÃ£o nunca Ã© gravado: payment_jobs s�
   for (const id of ids) {
     const [job] = await jobsOf(t, id);
     assert.ok(['approved', 'declined'].includes(job.outcome));
-    assert.ok(!JSON.stringify(job).includes('49291234'), 'job sem pedaÃ§o do cartÃ£o');
+    assert.ok(!JSON.stringify(job).includes('49291234'), 'job sem pedaço do cartão');
   }
-  // varre toda coluna textual, numÃ©rica ou temporal de todas as tabelas, convertida para texto
+  // varre toda coluna textual, numérica ou temporal de todas as tabelas, convertida para texto
   const { rows: all } = await t.db.query("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'");
   for (const { table_name, column_name } of all) {
     for (const card of CARDS) {
       const { rows } = await t.db.query(`SELECT count(*)::int AS n FROM "${table_name}" WHERE "${column_name}"::text LIKE '%' || $1 || '%'`, [card]);
-      assert.equal(rows[0].n, 0, `${table_name}.${column_name} contÃ©m o cartÃ£o`);
+      assert.equal(rows[0].n, 0, `${table_name}.${column_name} contém o cartão`);
     }
   }
 });
 
-test('F04-A4 (regra 5): o cartÃ£o nÃ£o aparece nos logs, nem quando a liquidaÃ§Ã£o falha', async () => {
+test('F04-A4 (regra 5): o cartão não aparece nos logs, nem quando a liquidação falha', async () => {
   let logs = '';
   const stream = new Writable({
     write(chunk, _enc, cb) {
@@ -72,19 +72,19 @@ test('F04-A4 (regra 5): o cartÃ£o nÃ£o aparece nos logs, nem quando a liquid
     await waitFor(() => logs.includes('falha ao liquidar'), { what: 'log de falha do worker' });
     noisy.ctx.services.purchases.settleTicket = real;
     const { rows } = await t.db.query('SELECT id FROM tickets WHERE event_id = $1', [event.id]);
-    await waitFor(async () => (await statusOf(t, rows[0].id)) !== 'pending', { what: 'liquidaÃ§Ã£o depois da falha' });
+    await waitFor(async () => (await statusOf(t, rows[0].id)) !== 'pending', { what: 'liquidação depois da falha' });
     assert.ok(logs.length > 0);
-    assert.ok(!logs.includes(card) && !logs.includes(card.slice(-8)), 'o cartÃ£o nÃ£o estÃ¡ nos logs');
+    assert.ok(!logs.includes(card) && !logs.includes(card.slice(-8)), 'o cartão não está nos logs');
   } finally {
     await noisy.app.close();
   }
 });
 
-test('F04-A4 (F04-C06): sem chave real, sem segredo e sem chamada de rede no mÃ³dulo do gateway', () => {
+test('F04-A4 (F04-C06): sem chave real, sem segredo e sem chamada de rede no módulo do gateway', () => {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'modules', 'gateway');
   for (const f of fs.readdirSync(dir)) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
     assert.ok(!/secret|api[_-]?key|https?:\/\/|fetch\(|node:https?|node:net/i.test(src), `${f} parece usar rede ou credencial`);
-    assert.ok(!/process\.env/.test(src), `${f} lÃª variÃ¡vel de ambiente direto (a escala vem de ctx.config)`);
+    assert.ok(!/process\.env/.test(src), `${f} lê variável de ambiente direto (a escala vem de ctx.config)`);
   }
 });
