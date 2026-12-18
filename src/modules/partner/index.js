@@ -11,6 +11,9 @@ export function register(app, ctx) {
     async (scope) => {
       scope.addHook('onRequest', createAuthHook(ctx));
       registerRoutes(scope, ctx);
+      // Rota ou método desconhecido sob /api/partner: o onRequest acima também vale para o 404 do escopo,
+      // então sem chave vem 401; com chave, 404 JSON (e não o 404/400 padrão do Fastify).
+      scope.setNotFoundHandler((request, reply) => reply.code(404).send({ error: 'not_found' }));
     },
     { prefix: '/api/partner' },
   );
