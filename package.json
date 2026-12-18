@@ -1,0 +1,19 @@
+{
+  "name": "catraca",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Catraca: ingressos para eventos pequenos, construído em modo agente",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "check-docs": "node scripts/check-docs.js"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.1",
+    "@fastify/formbody": "^8.0.1",
+    "fastify": "^5.2.1",
+    "pg": "^8.13.1"
+  }
+}

@@ -59,7 +59,7 @@ README, arquivo de estado) são resolvidos na integração.
 ### F02 — Eventos e gestão
 - F02-A1. Evento tem nome, início, local, lotação (inteiro ≥ 1) e preço (> 0); nasce rascunho (R01, R02).
 - F02-A2. Data de início no passado é rejeitada ao criar e ao editar (R01).
-- F02-A3. Reduzir a lotação abaixo das vagas ocupadas é rejeitado; aumentar é aceito (R03).
+- F02-A3. Reduzir a lotação abaixo das vagas ocupadas é rejeitado; aumentar é aceito (R03). As vagas ocupadas vêm de `ctx.services.seats` (F03) quando ele existe; a verificação de ponta a ponta com ingressos reais é o XC-03.
 - F02-A4. Mudar o preço vale só para compras futuras; as compras passadas guardam o preço pago (R03).
 - F02-A5. Publicar torna o evento visível para venda; rascunho nunca aparece na lista pública (R02).
 - F02-A6. Cada evento tem a página de gestão `/organizer/events/:id` (R04).
@@ -109,7 +109,7 @@ README, arquivo de estado) são resolvidos na integração.
 |---|---|---|
 | XC-01 | F02←F01 | Organizador logado pela seed cria evento; participante e visitante recebem negação ao abrir `/organizer/*` (R13). |
 | XC-02 | F03←F01 | Participante recém-cadastrado compra e vê o ingresso em "Meus ingressos"; visitante é levado ao login ao tentar comprar. |
-| XC-03 | F03←F02 | Evento em rascunho não aceita compra; publicado aceita; mudar o preço depois não altera o valor do ingresso já comprado (R02, R03). |
+| XC-03 | F03←F02 | Evento em rascunho não aceita compra; publicado aceita; mudar o preço depois não altera o valor do ingresso já comprado; com 2 ingressos ocupados, reduzir a lotação para 1 é rejeitado pela edição do F02 e aumentar é aceito (R02, R03). |
 | XC-04 | F04←F03 | Compra com final 0001 fica `pending` e vira `confirmed` em até 5 s sem ação manual; com 0002 vira `declined` e a vaga é liberada (R05, R08). |
 | XC-05 | F05←F02 | Evento publicado por organizador aparece na listagem de parceiros; rascunho não; `availableSeats` bate com a lotação (R02, R05). |
 | XC-06 | F05←F03 | Compra pela API ocupa vaga: com lotação 1, a 2ª compra pela API responde 409 `sold_out` e a vitrine exibe `Ingressos esgotados` (R07). |
