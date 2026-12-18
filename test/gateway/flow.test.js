@@ -25,10 +25,11 @@ test('F04-A1 (R08, F04-C01): final 0001 devolve pending e vira confirmed sozinho
   assert.equal(ticket.status, 'pending');
   await until(ticket.id, 'confirmed');
   assert.equal(await seats.available(event.id), 2);
+  // o worker marca `processed_at` DEPOIS de liquidar (mesma transação do ciclo): espera o commit em vez de supor que já ocorreu
+  await waitFor(async () => (await jobsOf(t, ticket.id))[0]?.processed_at, { what: 'job marcado como processado' });
   const jobs = await jobsOf(t, ticket.id);
   assert.equal(jobs.length, 1);
   assert.equal(jobs[0].outcome, 'approved');
-  assert.ok(jobs[0].processed_at, 'job marcado como processado');
 });
 
 test('F04-A1 (R08, F04-C02): finais 0002 e outros (0009, 0000) viram declined e a vaga volta', async () => {
