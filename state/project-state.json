@@ -11,8 +11,8 @@
     "F02": {
       "name": "Eventos e gestão",
       "wave": 2,
-      "status": "pending",
-      "latestReport": null
+      "status": "done",
+      "latestReport": "features/F02-eventos/evals/2026-12-18T1041-f0e9740.md"
     },
     "F03": {
       "name": "Compra e vagas",
